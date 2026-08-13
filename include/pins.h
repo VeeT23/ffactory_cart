@@ -1,23 +1,17 @@
 #include <Arduino.h>
 
 namespace Pins {
-    const int VERTICAL_POT = A0; // Used for speed
-    const int HORIZONTAL_POT = A1; // Used for steering
+    const int VERTICAL_POT = A1; // Used for speed
+    const int HORIZONTAL_POT = A0; // Used for steering
 
-    const int LEFT_FOWARD_PWM = 6;
-    const int LEFT_BACKWARD_PWM = 7;
+    const int LEFT_PWM = 8;
+    const int LEFT_DIRECTION = 20;
 
-    const int RIGHT_FOWARD_PWM = 9;
-    const int RIGHT_BACKWARD_PWM = 8;
+    const int RIGHT_PWM = 10;
+    const int RIGHT_DIRECTION = 9;
 
     void register_pins() {
         pinMode(VERTICAL_POT, INPUT);
         pinMode(HORIZONTAL_POT, INPUT);
-
-        pinMode(LEFT_FOWARD_PWM, OUTPUT);
-        pinMode(LEFT_BACKWARD_PWM, OUTPUT);
-
-        pinMode(RIGHT_FOWARD_PWM, OUTPUT);
-        pinMode(RIGHT_BACKWARD_PWM, OUTPUT);
     }
 }

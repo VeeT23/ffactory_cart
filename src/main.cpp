@@ -1,9 +1,11 @@
 #include <Arduino.h>
+#include "motor_driver.h"
 #include "pins.h"
 
 namespace {
 constexpr int kAdcMax = 4095;
 constexpr int kPwmMax = 255;
+constexpr uint32_t kDriveFrequencyHz = 20000;
 constexpr float kDeadzone = 0.08f;
 constexpr bool kInvertThrottle = false;
 constexpr int kCalibrationSamples = 32;
@@ -11,6 +13,8 @@ constexpr int kCalibrationDelayMs = 10;
 
 int verticalCenter = kAdcMax / 2;
 int horizontalCenter = kAdcMax / 2;
+MotorDriver leftMotor(Pins::LEFT_PWM, Pins::LEFT_DIRECTION);
+MotorDriver rightMotor(Pins::RIGHT_PWM, Pins::RIGHT_DIRECTION);
 
 float applyDeadzone(float value) {
     if (value > -kDeadzone && value < kDeadzone) {
@@ -56,24 +60,9 @@ float readAxis(int pin, int center, bool invert) {
     return applyDeadzone(normalized);
 }
 
-void driveMotor(int forwardPin, int backwardPin, float command) {
+int16_t toMotorDuty(float command) {
     command = constrain(command, -1.0f, 1.0f);
-
-    int pwm = static_cast<int>(abs(command) * kPwmMax + 0.5f);
-
-    if (pwm == 0) {
-        analogWrite(forwardPin, 0);
-        analogWrite(backwardPin, 0);
-        return;
-    }
-
-    if (command > 0.0f) {
-        analogWrite(forwardPin, pwm);
-        analogWrite(backwardPin, 0);
-    } else {
-        analogWrite(forwardPin, 0);
-        analogWrite(backwardPin, pwm);
-    }
+    return static_cast<int16_t>(command * kPwmMax + (command >= 0.0f ? 0.5f : -0.5f));
 }
 }
 
@@ -84,6 +73,16 @@ void setup() {
     // Register the pins
     Pins::register_pins();
     Serial.println("Pins registered.");
+
+    leftMotor.setup();
+    rightMotor.setup();
+    Serial.println("Motor drivers initialized.");
+
+    leftMotor.set_drive_frequency(kDriveFrequencyHz);
+    rightMotor.set_drive_frequency(kDriveFrequencyHz);
+    Serial.print("Motor PWM frequency set to ");
+    Serial.print(kDriveFrequencyHz);
+    Serial.println(" Hz.");
 
     Serial.println("Centering joystick, keep it at rest...");
     verticalCenter = calibrateAxisCenter(Pins::VERTICAL_POT);
@@ -107,8 +106,8 @@ void loop() {
     leftCommand /= maxMagnitude;
     rightCommand /= maxMagnitude;
 
-    driveMotor(Pins::LEFT_FOWARD_PWM, Pins::LEFT_BACKWARD_PWM, leftCommand);
-    driveMotor(Pins::RIGHT_FOWARD_PWM, Pins::RIGHT_BACKWARD_PWM, rightCommand);
+    leftMotor.drive(toMotorDuty(leftCommand));
+    rightMotor.drive(toMotorDuty(rightCommand));
 
     Serial.print("Throttle: ");
     Serial.print(throttle, 3);
